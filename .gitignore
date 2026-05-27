@@ -1,0 +1,4 @@
+opt
+target/
+dependency-reduced-pom.xml
+*.tar.gz
