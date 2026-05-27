@@ -26,9 +26,10 @@ typedef struct {
     VteTerminal *terminal;   /* the VteTerminal widget */
     GtkWidget   *scroll;     /* GtkScrolledWindow wrapping the terminal */
 } VteInstance;
-
 /* Forward declarations */
 static void vte_apply_light_theme(VteTerminal *terminal);
+static void on_child_exited(VteTerminal *terminal, int status, gpointer user_data);
+
 /* ─────────────────────── helpers ─────────────────────── */
 
 static VteInstance *vte_instance_new(void) {
@@ -52,7 +53,21 @@ static VteInstance *vte_instance_new(void) {
     gtk_container_add(GTK_CONTAINER(inst->scroll),
                       GTK_WIDGET(inst->terminal));
 
+    /* Connect child-exited signal so exit closes the SWT window */
+    g_signal_connect(inst->terminal, "child-exited",
+                     G_CALLBACK(on_child_exited), NULL);
+
     return inst;
+}
+
+/* --- child-exited callback: close the host window when the shell exits --- */
+static void on_child_exited(VteTerminal *terminal, int status, gpointer user_data) {
+    (void)status;
+    (void)user_data;
+    GtkWidget *toplevel = gtk_widget_get_toplevel(GTK_WIDGET(terminal));
+    if (toplevel && gtk_widget_is_toplevel(toplevel)) {
+        gtk_window_close(GTK_WINDOW(toplevel));
+    }
 }
 
 static void vte_instance_free(VteInstance *inst) {
