@@ -149,6 +149,8 @@ Java_com_example_VteTerminal_create(JNIEnv *env, jclass clazz,
     /* Add scrolled window as a child of the SWT composite */
     gtk_container_add(GTK_CONTAINER(parent), inst->scroll);
     gtk_widget_show_all(inst->scroll);
+    /* Grab focus so the terminal accepts keyboard input immediately */
+    gtk_widget_grab_focus(GTK_WIDGET(inst->terminal));
 
     return (jlong)(intptr_t)inst;
 }
