@@ -29,6 +29,7 @@ typedef struct {
 /* Forward declarations */
 static void vte_apply_light_theme(VteTerminal *terminal);
 static void on_child_exited(VteTerminal *terminal, int status, gpointer user_data);
+static gboolean on_idle_grab_focus(gpointer user_data);
 
 /* ─────────────────────── helpers ─────────────────────── */
 
@@ -69,6 +70,16 @@ static void on_child_exited(VteTerminal *terminal, int status, gpointer user_dat
         gtk_window_close(GTK_WINDOW(toplevel));
     }
 }
+/* --- idle callback: grab focus once the window is mapped --- */
+static gboolean on_idle_grab_focus(gpointer user_data) {
+    GtkWidget *terminal = GTK_WIDGET(user_data);
+    if (terminal && gtk_widget_get_mapped(terminal)) {
+        gtk_widget_grab_focus(terminal);
+        return G_SOURCE_REMOVE;
+    }
+    return G_SOURCE_CONTINUE;
+}
+
 
 static void vte_instance_free(VteInstance *inst) {
     if (!inst) return;
@@ -149,8 +160,8 @@ Java_com_example_VteTerminal_create(JNIEnv *env, jclass clazz,
     /* Add scrolled window as a child of the SWT composite */
     gtk_container_add(GTK_CONTAINER(parent), inst->scroll);
     gtk_widget_show_all(inst->scroll);
-    /* Grab focus so the terminal accepts keyboard input immediately */
-    gtk_widget_grab_focus(GTK_WIDGET(inst->terminal));
+    /* Defer focus grab to idle so the window is mapped first */
+    g_idle_add(on_idle_grab_focus, inst->terminal);
 
     return (jlong)(intptr_t)inst;
 }
