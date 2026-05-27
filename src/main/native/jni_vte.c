@@ -27,6 +27,8 @@ typedef struct {
     GtkWidget   *scroll;     /* GtkScrolledWindow wrapping the terminal */
 } VteInstance;
 
+/* Forward declarations */
+static void vte_apply_light_theme(VteTerminal *terminal);
 /* ─────────────────────── helpers ─────────────────────── */
 
 static VteInstance *vte_instance_new(void) {
@@ -42,6 +44,8 @@ static VteInstance *vte_instance_new(void) {
 
     /* Create VTE terminal */
     inst->terminal = VTE_TERMINAL(vte_terminal_new());
+    /* Apply light colour scheme */
+    vte_apply_light_theme(inst->terminal);
     gtk_widget_show(GTK_WIDGET(inst->terminal));
 
     /* Put terminal inside scrolled window */
@@ -60,6 +64,50 @@ static void vte_instance_free(VteInstance *inst) {
     free(inst);
 }
 
+/* ─────────────────────── light theme ─────────────────────── */
+
+/* Apply a light colour scheme to the terminal. */
+static void vte_apply_light_theme(VteTerminal *terminal) {
+    GdkRGBA fg, bg, cursor, highlight, bold;
+    GdkRGBA palette[16];
+
+    /* Foreground (near-black for readability) */
+    gdk_rgba_parse(&fg, "#1E1E1E");
+    /* Background (white) */
+    gdk_rgba_parse(&bg, "#FFFFFF");
+    /* Cursor */
+    gdk_rgba_parse(&cursor, "#333333");
+    /* Selection highlight */
+    gdk_rgba_parse(&highlight, "#BBDDFF");
+    /* Bold foreground */
+    gdk_rgba_parse(&bold, "#000000");
+
+    /* Light-friendly 16-colour ANSI palette */
+    /* Black         Red           Green         Yellow */
+    gdk_rgba_parse(&palette[0],  "#1E1E1E");
+    gdk_rgba_parse(&palette[1],  "#C41A16");
+    gdk_rgba_parse(&palette[2],  "#1E7C1E");
+    gdk_rgba_parse(&palette[3],  "#917D00");
+    /* Blue          Magenta       Cyan          White (normal) */
+    gdk_rgba_parse(&palette[4],  "#1A56DB");
+    gdk_rgba_parse(&palette[5],  "#A020F0");
+    gdk_rgba_parse(&palette[6],  "#008080");
+    gdk_rgba_parse(&palette[7],  "#E0E0E0");
+    /* Bright variants */
+    gdk_rgba_parse(&palette[8],  "#666666");
+    gdk_rgba_parse(&palette[9],  "#FF3333");
+    gdk_rgba_parse(&palette[10], "#33CC33");
+    gdk_rgba_parse(&palette[11], "#CCBB00");
+    gdk_rgba_parse(&palette[12], "#6699FF");
+    gdk_rgba_parse(&palette[13], "#CC66FF");
+    gdk_rgba_parse(&palette[14], "#33CCCC");
+    gdk_rgba_parse(&palette[15], "#FFFFFF");
+
+    vte_terminal_set_colors(terminal, &fg, &bg, palette, 16);
+    vte_terminal_set_color_bold(terminal, &bold);
+    vte_terminal_set_color_cursor(terminal, &cursor);
+    vte_terminal_set_color_highlight(terminal, &highlight);
+}
 /* ─────────────────────── JNI implementations ─────────────────────── */
 
 /**
