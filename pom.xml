@@ -3,152 +3,77 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.example</groupId>
-    <artifactId>swt-vte-demo</artifactId>
-    <version>1.0-SNAPSHOT</version>
-    <packaging>jar</packaging>
+    <groupId>com.example.vte</groupId>
+    <artifactId>com.example.vte.terminal</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>eclipse-plugin</packaging>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <swt.version>3.126.0</swt.version>
+        <tycho.version>4.0.10</tycho.version>
         <jdk.home>${project.basedir}/opt/jdk-17.0.11+9</jdk.home>
-        <native.lib.dir>${project.build.directory}/natives</native.lib.dir>
     </properties>
-
-    <dependencies>
-        <dependency>
-            <groupId>org.eclipse.platform</groupId>
-            <artifactId>org.eclipse.swt.gtk.linux.x86_64</artifactId>
-            <version>${swt.version}</version>
-        </dependency>
-    </dependencies>
 
     <build>
         <plugins>
             <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>tycho-maven-plugin</artifactId>
+                <version>${tycho.version}</version>
+                <extensions>true</extensions>
+            </plugin>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>target-platform-configuration</artifactId>
+                <version>${tycho.version}</version>
                 <configuration>
-                    <source>17</source>
-                    <target>17</target>
+                    <resolver>p2</resolver>
+                    <pomDependencies>consider</pomDependencies>
+                    <target>
+                        <artifact>
+                            <groupId>org.eclipse.platform</groupId>
+                            <artifactId>org.eclipse.sdk</artifactId>
+                            <version>4.31</version>
+                        </artifact>
+                    </target>
                 </configuration>
             </plugin>
 
-            <!-- Generate JNI headers + compile native library -->
+            <!-- Compile native JNI library before packaging -->
             <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-antrun-plugin</artifactId>
-                <version>3.1.0</version>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.4.1</version>
                 <executions>
-                    <execution>
-                        <id>generate-jni-headers</id>
-                        <phase>compile</phase>
-                        <goals><goal>run</goal></goals>
-                        <configuration>
-                            <target>
-                                <mkdir dir="${native.lib.dir}"/>
-                                <exec executable="${jdk.home}/bin/javac"
-                                      failonerror="true">
-                                    <arg value="-d"/>
-                                    <arg value="${project.build.directory}/classes"/>
-                                    <arg value="-h"/>
-                                    <arg value="${native.lib.dir}"/>
-                                    <arg value="${project.basedir}/src/main/java/com/example/VteTerminal.java"/>
-                                </exec>
-                            </target>
-                        </configuration>
-                    </execution>
                     <execution>
                         <id>compile-native</id>
-                        <phase>process-classes</phase>
-                        <goals><goal>run</goal></goals>
+                        <phase>generate-resources</phase>
+                        <goals><goal>exec</goal></goals>
                         <configuration>
-                            <target>
-                                <exec executable="sh"
-                                      failonerror="true">
-                                    <arg value="-c"/>
-                                    <arg value="gcc -shared -fPIC -o '${native.lib.dir}/libjni_vte.so' '${project.basedir}/src/main/native/jni_vte.c' -I'${jdk.home}/include' -I'${jdk.home}/include/linux' $(pkg-config --cflags --libs vte-2.91)"/>
-                                </exec>
-                            </target>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-
-            <!-- Copy native lib to classpath -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-resources-plugin</artifactId>
-                <version>3.3.1</version>
-                <executions>
-                    <execution>
-                        <id>copy-natives</id>
-                        <phase>process-classes</phase>
-                        <goals><goal>copy-resources</goal></goals>
-                        <configuration>
-                            <outputDirectory>${project.build.directory}/classes</outputDirectory>
-                            <resources>
-                                <resource>
-                                    <directory>${native.lib.dir}</directory>
-                                    <includes><include>*.so</include></includes>
-                                </resource>
-                            </resources>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-jar-plugin</artifactId>
-                <version>3.4.1</version>
-                <configuration>
-                    <archive>
-                        <manifest>
-                            <mainClass>com.example.SwtVteDemo</mainClass>
-                            <addClasspath>true</addClasspath>
-                            <classpathPrefix>lib/</classpathPrefix>
-                        </manifest>
-                    </archive>
-                </configuration>
-            </plugin>
-
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-shade-plugin</artifactId>
-                <version>3.5.3</version>
-                <executions>
-                    <execution>
-                        <phase>package</phase>
-                        <goals><goal>shade</goal></goals>
-                        <configuration>
-                            <transformers>
-                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>com.example.SwtVteDemo</mainClass>
-                                </transformer>
-                            </transformers>
-                            <artifactSet>
-                                <includes>
-                                    <include>org.eclipse.platform:org.eclipse.swt.gtk.linux.x86_64</include>
-                                </includes>
-                            </artifactSet>
-                            <filters>
-                                <filter>
-                                    <artifact>*:*</artifact>
-                                    <excludes>
-                                        <exclude>META-INF/*.SF</exclude>
-                                        <exclude>META-INF/*.DSA</exclude>
-                                        <exclude>META-INF/*.RSA</exclude>
-                                    </excludes>
-                                </filter>
-                            </filters>
+                            <executable>sh</executable>
+                            <commandline>-c
+                                mkdir -p natives/linux/x86_64 &amp;&amp;
+                                gcc -shared -fPIC \
+                                    -o natives/linux/x86_64/libjni_vte.so \
+                                    native_src/jni_vte.c \
+                                    -I'${jdk.home}/include' \
+                                    -I'${jdk.home}/include/linux' \
+                                    $(pkg-config --cflags --libs vte-2.91)
+                            </commandline>
                         </configuration>
                     </execution>
                 </executions>
             </plugin>
         </plugins>
     </build>
+
+    <repositories>
+        <repository>
+            <id>eclipse-2025-03</id>
+            <layout>p2</layout>
+            <url>https://download.eclipse.org/releases/2025-03</url>
+        </repository>
+    </repositories>
 </project>
