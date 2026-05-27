@@ -6,42 +6,57 @@
     <groupId>com.example.vte</groupId>
     <artifactId>com.example.vte.terminal</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <packaging>eclipse-plugin</packaging>
+    <packaging>jar</packaging>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <tycho.version>4.0.10</tycho.version>
+        <swt.version>3.126.0</swt.version>
         <jdk.home>${project.basedir}/opt/jdk-17.0.11+9</jdk.home>
     </properties>
 
+    <dependencies>
+        <dependency>
+            <groupId>org.eclipse.platform</groupId>
+            <artifactId>org.eclipse.swt.gtk.linux.x86_64</artifactId>
+            <version>${swt.version}</version>
+        </dependency>
+    </dependencies>
+
     <build>
+        <sourceDirectory>src</sourceDirectory>
+
+        <resources>
+            <resource>
+                <directory>${project.basedir}</directory>
+                <includes>
+                    <include>META-INF/**</include>
+                    <include>plugin.xml</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/icons</directory>
+                <targetPath>icons</targetPath>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/natives</directory>
+                <targetPath>natives</targetPath>
+            </resource>
+        </resources>
+
         <plugins>
             <plugin>
-                <groupId>org.eclipse.tycho</groupId>
-                <artifactId>tycho-maven-plugin</artifactId>
-                <version>${tycho.version}</version>
-                <extensions>true</extensions>
-            </plugin>
-            <plugin>
-                <groupId>org.eclipse.tycho</groupId>
-                <artifactId>target-platform-configuration</artifactId>
-                <version>${tycho.version}</version>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
                 <configuration>
-                    <resolver>p2</resolver>
-                    <pomDependencies>consider</pomDependencies>
-                    <target>
-                        <artifact>
-                            <groupId>org.eclipse.platform</groupId>
-                            <artifactId>org.eclipse.sdk</artifactId>
-                            <version>4.31</version>
-                        </artifact>
-                    </target>
+                    <source>17</source>
+                    <target>17</target>
                 </configuration>
             </plugin>
 
-            <!-- Compile native JNI library before packaging -->
+            <!-- Rebuild native lib on every build -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -53,27 +68,44 @@
                         <goals><goal>exec</goal></goals>
                         <configuration>
                             <executable>sh</executable>
-                            <commandline>-c
-                                mkdir -p natives/linux/x86_64 &amp;&amp;
-                                gcc -shared -fPIC \
-                                    -o natives/linux/x86_64/libjni_vte.so \
-                                    native_src/jni_vte.c \
-                                    -I'${jdk.home}/include' \
-                                    -I'${jdk.home}/include/linux' \
-                                    $(pkg-config --cflags --libs vte-2.91)
-                            </commandline>
+                            <arguments>
+                                <argument>-c</argument>
+                                <argument>mkdir -p natives/linux/x86_64 &amp;&amp; gcc -shared -fPIC -o natives/linux/x86_64/libjni_vte.so native_src/jni_vte.c -I'${jdk.home}/include' -I'${jdk.home}/include/linux' $(pkg-config --cflags --libs vte-2.91)</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Shade SWT classes into the plugin jar -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.5.3</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals><goal>shade</goal></goals>
+                        <configuration>
+                            <artifactSet>
+                                <includes>
+                                    <include>org.eclipse.platform:org.eclipse.swt.gtk.linux.x86_64</include>
+                                </includes>
+                            </artifactSet>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
                         </configuration>
                     </execution>
                 </executions>
             </plugin>
         </plugins>
     </build>
-
-    <repositories>
-        <repository>
-            <id>eclipse-2025-03</id>
-            <layout>p2</layout>
-            <url>https://download.eclipse.org/releases/2025-03</url>
-        </repository>
-    </repositories>
 </project>

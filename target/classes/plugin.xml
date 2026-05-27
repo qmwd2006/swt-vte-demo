@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension
+         point="org.eclipse.ui.views">
+      <category
+            id="com.example.vte.category"
+            name="Terminal">
+      </category>
+      <view
+            category="com.example.vte.category"
+            class="com.example.vte.views.TerminalView"
+            icon="icons/terminal.png"
+            id="com.example.vte.views.TerminalView"
+            name="Terminal"
+            restorable="true">
+      </view>
+   </extension>
+</plugin>

@@ -2,21 +2,15 @@ package com.example.vte;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
-import org.eclipse.core.runtime.FileLocator;
-import org.eclipse.core.runtime.Path;
-import org.osgi.framework.FrameworkUtil;
-
 /**
  * JNI bindings for VTE (Virtual Terminal Emulator) widget.
  * <p>
- * Loads the native library from the Eclipse bundle classpath
- * ({@code natives/linux/x86_64/libjni_vte.so}) by extracting it
- * to a temporary directory at runtime.
+ * Loads the native library from the classpath (within an Eclipse plug-in JAR
+ * or standalone fat-JAR) by extracting it to a temporary directory.
  */
 public final class VteTerminal {
 
@@ -35,30 +29,29 @@ public final class VteTerminal {
             // fall through
         }
 
-        // 2. Locate the .so inside the OSGi bundle
-        try {
-            URL url = FileLocator.find(
-                    FrameworkUtil.getBundle(VteTerminal.class),
-                    new Path("natives/linux/x86_64/libjni_vte.so"),
-                    null);
-            if (url == null) {
-                throw new UnsatisfiedLinkError(
-                    "Native library not found in bundle: natives/linux/x86_64/libjni_vte.so");
-            }
-            url = FileLocator.toFileURL(url);
+        // 2. Try well-known paths in the classpath
+        String[] candidates = {
+            "/natives/linux/x86_64/libjni_vte.so",
+            "/libjni_vte.so",
+        };
 
-            Path tmp = Files.createTempFile("jni_vte_", ".so");
-            tmp.toFile().deleteOnExit();
+        for (String path : candidates) {
+            try (InputStream in = VteTerminal.class.getResourceAsStream(path)) {
+                if (in == null) continue;
 
-            try (InputStream in = url.openStream()) {
+                Path tmp = Files.createTempFile("jni_vte_", ".so");
+                tmp.toFile().deleteOnExit();
                 Files.copy(in, tmp, StandardCopyOption.REPLACE_EXISTING);
+                System.load(tmp.toAbsolutePath().toString());
+                return;
+            } catch (IOException e) {
+                // try next candidate
             }
-
-            System.load(tmp.toAbsolutePath().toString());
-        } catch (IOException e) {
-            throw new UnsatisfiedLinkError(
-                "Failed to load native library: " + e.getMessage());
         }
+
+        throw new UnsatisfiedLinkError(
+            "Native library libjni_vte.so not found in classpath. " +
+            "Ensure natives/linux/x86_64/libjni_vte.so is bundled in the JAR.");
     }
 
     /** Creates a VTE terminal as child of {@code parentGtkWidget}. */
