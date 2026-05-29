@@ -12,7 +12,7 @@
             class="com.example.vte.views.TerminalView"
             icon="icons/terminal.png"
             id="com.example.vte.views.TerminalView"
-            name="Terminal"
+            name="Zterminal"
             restorable="true">
       </view>
    </extension>
