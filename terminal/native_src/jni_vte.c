@@ -137,7 +137,7 @@ static void vte_apply_light_theme(VteTerminal *terminal) {
 /* ─────────────────────── JNI implementations ─────────────────────── */
 
 /**
- * Java_com_example_VteTerminal_create(JNIEnv*, jclass, jlong parentGtkWidget)
+ * Java_com_example_vte_VteTerminal_create(JNIEnv*, jclass, jlong parentGtkWidget)
  *
  * Creates a VTE terminal inside a scrolled window and adds it as a child
  * of the given parent GtkWidget (the SWT Composite.handle).
@@ -145,7 +145,7 @@ static void vte_apply_light_theme(VteTerminal *terminal) {
  * Returns the opaque VteInstance pointer cast to jlong.
  */
 JNIEXPORT jlong JNICALL
-Java_com_example_VteTerminal_create(JNIEnv *env, jclass clazz,
+Java_com_example_vte_VteTerminal_create(JNIEnv *env, jclass clazz,
                                     jlong parentGtkWidget)
 {
     (void)env; (void)clazz;
@@ -167,12 +167,12 @@ Java_com_example_VteTerminal_create(JNIEnv *env, jclass clazz,
 }
 
 /**
- * Java_com_example_VteTerminal_spawn(JNIEnv*, jclass, jlong handle)
+ * Java_com_example_vte_VteTerminal_spawn(JNIEnv*, jclass, jlong handle)
  *
  * Spawns the user's default shell inside the terminal.
  */
 JNIEXPORT void JNICALL
-Java_com_example_VteTerminal_spawn(JNIEnv *env, jclass clazz,
+Java_com_example_vte_VteTerminal_spawn(JNIEnv *env, jclass clazz,
                                    jlong handle)
 {
     (void)env; (void)clazz;
@@ -206,13 +206,13 @@ Java_com_example_VteTerminal_spawn(JNIEnv *env, jclass clazz,
 }
 
 /**
- * Java_com_example_VteTerminal_resize(JNIEnv*, jclass, jlong handle,
+ * Java_com_example_vte_VteTerminal_resize(JNIEnv*, jclass, jlong handle,
  *                                     jint width, jint height)
  *
  * Sets the size-request on the terminal so it fills the available space.
  */
 JNIEXPORT void JNICALL
-Java_com_example_VteTerminal_resize(JNIEnv *env, jclass clazz,
+Java_com_example_vte_VteTerminal_resize(JNIEnv *env, jclass clazz,
                                     jlong handle, jint width, jint height)
 {
     (void)env; (void)clazz;
@@ -226,12 +226,12 @@ Java_com_example_VteTerminal_resize(JNIEnv *env, jclass clazz,
 }
 
 /**
- * Java_com_example_VteTerminal_feed(JNIEnv*, jclass, jlong handle, jstring data)
+ * Java_com_example_vte_VteTerminal_feed(JNIEnv*, jclass, jlong handle, jstring data)
  *
  * Feeds UTF-8 text directly into the terminal's PTY.
  */
 JNIEXPORT void JNICALL
-Java_com_example_VteTerminal_feed(JNIEnv *env, jclass clazz,
+Java_com_example_vte_VteTerminal_feed(JNIEnv *env, jclass clazz,
                                   jlong handle, jstring data)
 {
     VteInstance *inst = (VteInstance *)(intptr_t)handle;
@@ -245,12 +245,12 @@ Java_com_example_VteTerminal_feed(JNIEnv *env, jclass clazz,
 }
 
 /**
- * Java_com_example_VteTerminal_destroy(JNIEnv*, jclass, jlong handle)
+ * Java_com_example_vte_VteTerminal_destroy(JNIEnv*, jclass, jlong handle)
  *
  * Tears down the terminal and releases all resources.
  */
 JNIEXPORT void JNICALL
-Java_com_example_VteTerminal_destroy(JNIEnv *env, jclass clazz,
+Java_com_example_vte_VteTerminal_destroy(JNIEnv *env, jclass clazz,
                                      jlong handle)
 {
     (void)env; (void)clazz;
