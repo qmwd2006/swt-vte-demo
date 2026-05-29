@@ -9,14 +9,14 @@
         <version>1.0.0-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
-    <groupId>com.example.vte</groupId>
+
     <artifactId>com.example.vte.terminal</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
     <properties>
         <swt.version>3.126.0</swt.version>
         <jdk.home>${project.basedir}/../opt/jdk-17.0.11+9</jdk.home>
+        <eclipse.home>/home/gtk/eclipse/eclipse</eclipse.home>
     </properties>
 
     <dependencies>
@@ -73,6 +73,35 @@
                                 <argument>-c</argument>
                                 <argument>mkdir -p natives/linux/x86_64 &amp;&amp; gcc -shared -fPIC -o natives/linux/x86_64/libjni_vte.so native_src/jni_vte.c -I'${jdk.home}/include' -I'${jdk.home}/include/linux' $(pkg-config --cflags --libs vte-2.91)</argument>
                             </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>compile-terminalview</id>
+                        <phase>compile</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <path id="eclipse.cp">
+                                    <fileset dir="${eclipse.home}/plugins">
+                                        <include name="*.jar"/>
+                                    </fileset>
+                                </path>
+                                <exec executable="${jdk.home}/bin/javac"
+                                      failonerror="false">
+                                    <arg value="-d"/>
+                                    <arg value="${project.build.directory}/classes"/>
+                                    <arg value="-classpath"/>
+                                    <arg value="${project.build.directory}/classes${path.separator}${toString:eclipse.cp}"/>
+                                    <arg value="${project.basedir}/pde-src/com/example/vte/TerminalView.java"/>
+                                </exec>
+                            </target>
                         </configuration>
                     </execution>
                 </executions>
