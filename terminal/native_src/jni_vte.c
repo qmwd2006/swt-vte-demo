@@ -25,12 +25,13 @@
 typedef struct {
     VteTerminal *terminal;   /* the VteTerminal widget */
     GtkWidget   *scroll;     /* GtkScrolledWindow wrapping the terminal */
+    GtkWidget   *toplevel;   /* SWT Shell's GtkWindow */
 } VteInstance;
 /* Forward declarations */
 static void vte_apply_light_theme(VteTerminal *terminal);
 static void on_child_exited(VteTerminal *terminal, int status, gpointer user_data);
 static gboolean on_idle_grab_focus(gpointer user_data);
-static gboolean on_button_press(GtkWidget *widget, GdkEvent *event, gpointer user_data);
+static gboolean on_button_press(GtkWidget *widget, GdkEventButton *event, gpointer user_data);
 
 /* ─────────────────────── helpers ─────────────────────── */
 
@@ -58,10 +59,6 @@ static VteInstance *vte_instance_new(void) {
     /* Connect child-exited signal so exit closes the SWT window */
     g_signal_connect(inst->terminal, "child-exited",
                      G_CALLBACK(on_child_exited), NULL);
-    /* Connect right-click on scrolled window using 'event' signal
-     * which captures events from child widgets in GTK3. */
-    g_signal_connect(inst->scroll, "event",
-                     G_CALLBACK(on_button_press), inst);
 
     return inst;
 }
@@ -100,12 +97,9 @@ static void on_paste_clicked(GtkMenuItem *item, gpointer user_data) {
     vte_terminal_paste_clipboard(terminal);
 }
 
-static gboolean on_button_press(GtkWidget *widget, GdkEvent *event,
+static gboolean on_button_press(GtkWidget *widget, GdkEventButton *event,
                                 gpointer user_data) {
-    if (event->type != GDK_BUTTON_PRESS)
-        return GDK_EVENT_PROPAGATE;
-    GdkEventButton *btn = (GdkEventButton *)event;
-    if (btn->button != 3)
+    if (event->button != 3)
         return GDK_EVENT_PROPAGATE;
 
     VteInstance *inst = (VteInstance *)user_data;
@@ -130,7 +124,7 @@ static gboolean on_button_press(GtkWidget *widget, GdkEvent *event,
     gtk_widget_show(paste_item);
     gtk_container_add(GTK_CONTAINER(menu), paste_item);
 
-    gtk_menu_popup_at_pointer(GTK_MENU(menu), event);
+    gtk_menu_popup_at_pointer(GTK_MENU(menu), (const GdkEvent *)event);
     return GDK_EVENT_STOP;
 }
 
@@ -215,6 +209,12 @@ Java_com_example_vte_VteTerminal_create(JNIEnv *env, jclass clazz,
     /* Add scrolled window as a child of the SWT composite */
     gtk_container_add(GTK_CONTAINER(parent), inst->scroll);
     gtk_widget_show_all(inst->scroll);
+    /* Get toplevel Shell window and connect right-click to it */
+    inst->toplevel = gtk_widget_get_toplevel(parent);
+    if (inst->toplevel && gtk_widget_is_toplevel(inst->toplevel)) {
+        g_signal_connect_after(inst->toplevel, "button-press-event",
+                               G_CALLBACK(on_button_press), inst);
+    }
     /* Defer focus grab to idle so the window is mapped first */
     g_idle_add(on_idle_grab_focus, inst->terminal);
 
