@@ -94,7 +94,7 @@
                                     </fileset>
                                 </path>
                                 <exec executable="${jdk.home}/bin/javac"
-                                      failonerror="false">
+                                      failonerror="true">
                                     <arg value="-d"/>
                                     <arg value="${project.build.directory}/classes"/>
                                     <arg value="-classpath"/>
