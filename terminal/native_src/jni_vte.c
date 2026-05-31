@@ -175,6 +175,8 @@ static void vte_apply_light_theme(VteTerminal *terminal) {
     vte_terminal_set_color_bold(terminal, &bold);
     vte_terminal_set_color_cursor(terminal, &cursor);
     vte_terminal_set_color_highlight(terminal, &highlight);
+    vte_terminal_set_color_cursor_foreground(terminal, &bg);
+    vte_terminal_set_color_highlight_foreground(terminal, &fg);
 }
 /* ─────────────────────── JNI implementations ─────────────────────── */
 
