@@ -15,7 +15,7 @@
 
     <properties>
         <swt.version>3.126.0</swt.version>
-        <jdk.home>${env.JAVA_HOME}</jdk.home>
+        <jdk.home>${java.home}</jdk.home>
         <eclipse.home>${env.ECLIPSE_HOME}</eclipse.home>
     </properties>
 
