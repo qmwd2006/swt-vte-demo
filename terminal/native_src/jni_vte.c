@@ -30,6 +30,7 @@ typedef struct {
 static void vte_apply_light_theme(VteTerminal *terminal);
 static void on_child_exited(VteTerminal *terminal, int status, gpointer user_data);
 static gboolean on_idle_grab_focus(gpointer user_data);
+static gboolean on_button_press(GtkWidget *widget, GdkEventButton *event, gpointer user_data);
 
 /* ─────────────────────── helpers ─────────────────────── */
 
@@ -57,6 +58,9 @@ static VteInstance *vte_instance_new(void) {
     /* Connect child-exited signal so exit closes the SWT window */
     g_signal_connect(inst->terminal, "child-exited",
                      G_CALLBACK(on_child_exited), NULL);
+    /* Connect right-click for context menu */
+    g_signal_connect(inst->terminal, "button-press-event",
+                     G_CALLBACK(on_button_press), inst);
 
     return inst;
 }
@@ -80,6 +84,44 @@ static gboolean on_idle_grab_focus(gpointer user_data) {
     return G_SOURCE_CONTINUE;
 }
 
+
+/* ─────────────────────── context menu ─────────────────────── */
+
+static void on_copy_clicked(GtkMenuItem *item, gpointer user_data) {
+    (void)item;
+    VteTerminal *terminal = VTE_TERMINAL(user_data);
+    vte_terminal_copy_clipboard_format(terminal, VTE_FORMAT_TEXT);
+}
+
+static void on_paste_clicked(GtkMenuItem *item, gpointer user_data) {
+    (void)item;
+    VteTerminal *terminal = VTE_TERMINAL(user_data);
+    vte_terminal_paste_clipboard(terminal);
+}
+
+static gboolean on_button_press(GtkWidget *widget, GdkEventButton *event,
+                                gpointer user_data) {
+    if (event->type != GDK_BUTTON_PRESS || event->button != 3)
+        return GDK_EVENT_PROPAGATE;
+
+    VteInstance *inst = (VteInstance *)user_data;
+    GtkWidget *menu = gtk_menu_new();
+
+    GtkWidget *copy_item = gtk_menu_item_new_with_label("Copy");
+    g_signal_connect(copy_item, "activate",
+                     G_CALLBACK(on_copy_clicked), inst->terminal);
+    gtk_widget_show(copy_item);
+    gtk_container_add(GTK_CONTAINER(menu), copy_item);
+
+    GtkWidget *paste_item = gtk_menu_item_new_with_label("Paste");
+    g_signal_connect(paste_item, "activate",
+                     G_CALLBACK(on_paste_clicked), inst->terminal);
+    gtk_widget_show(paste_item);
+    gtk_container_add(GTK_CONTAINER(menu), paste_item);
+
+    gtk_menu_popup_at_pointer(GTK_MENU(menu), (GdkEvent *)event);
+    return GDK_EVENT_STOP;
+}
 
 static void vte_instance_free(VteInstance *inst) {
     if (!inst) return;
@@ -255,6 +297,28 @@ Java_com_example_vte_VteTerminal_destroy(JNIEnv *env, jclass clazz,
 {
     (void)env; (void)clazz;
     vte_instance_free((VteInstance *)(intptr_t)handle);
+}
+
+/* --- copy / paste (programmatic, called from Java or menu) --- */
+
+JNIEXPORT void JNICALL
+Java_com_example_vte_VteTerminal_copy(JNIEnv *env, jclass clazz,
+                                      jlong handle)
+{
+    (void)env; (void)clazz;
+    VteInstance *inst = (VteInstance *)(intptr_t)handle;
+    if (!inst) return;
+    vte_terminal_copy_clipboard_format(inst->terminal, VTE_FORMAT_TEXT);
+}
+
+JNIEXPORT void JNICALL
+Java_com_example_vte_VteTerminal_paste(JNIEnv *env, jclass clazz,
+                                       jlong handle)
+{
+    (void)env; (void)clazz;
+    VteInstance *inst = (VteInstance *)(intptr_t)handle;
+    if (!inst) return;
+    vte_terminal_paste_clipboard(inst->terminal);
 }
 
 #pragma GCC diagnostic pop

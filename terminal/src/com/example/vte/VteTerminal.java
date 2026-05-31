@@ -68,4 +68,9 @@ public final class VteTerminal {
 
     /** Destroys the terminal. */
     public static native void destroy(long terminalHandle);
+    /** Copies selected text to clipboard. */
+    public static native void copy(long terminalHandle);
+
+    /** Pastes clipboard content into the terminal. */
+    public static native void paste(long terminalHandle);
 }
