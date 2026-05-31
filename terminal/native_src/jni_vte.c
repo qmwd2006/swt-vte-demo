@@ -116,6 +116,10 @@ static gboolean on_button_press(GtkWidget *widget, GdkEventButton *event,
     GtkWidget *paste_item = gtk_menu_item_new_with_label("Paste");
     g_signal_connect(paste_item, "activate",
                      G_CALLBACK(on_paste_clicked), inst->terminal);
+    /* Disable Paste if clipboard has no text */
+    GtkClipboard *clipboard = gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
+    if (!gtk_clipboard_wait_is_text_available(clipboard))
+        gtk_widget_set_sensitive(paste_item, FALSE);
     gtk_widget_show(paste_item);
     gtk_container_add(GTK_CONTAINER(menu), paste_item);
 
