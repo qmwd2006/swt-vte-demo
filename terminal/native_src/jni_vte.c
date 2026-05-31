@@ -110,6 +110,9 @@ static gboolean on_button_press(GtkWidget *widget, GdkEventButton *event,
     GtkWidget *copy_item = gtk_menu_item_new_with_label("Copy");
     g_signal_connect(copy_item, "activate",
                      G_CALLBACK(on_copy_clicked), inst->terminal);
+    /* Disable Copy if nothing selected */
+    if (!vte_terminal_get_has_selection(inst->terminal))
+        gtk_widget_set_sensitive(copy_item, FALSE);
     gtk_widget_show(copy_item);
     gtk_container_add(GTK_CONTAINER(menu), copy_item);
 
