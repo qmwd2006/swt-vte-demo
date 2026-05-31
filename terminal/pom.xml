@@ -16,7 +16,7 @@
     <properties>
         <swt.version>3.126.0</swt.version>
         <jdk.home>${project.basedir}/../opt/jdk-17.0.11+9</jdk.home>
-        <eclipse.home>/home/gtk/eclipse/eclipse</eclipse.home>
+        <eclipse.home>${env.ECLIPSE_HOME}</eclipse.home>
     </properties>
 
     <dependencies>
