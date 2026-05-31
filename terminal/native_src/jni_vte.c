@@ -30,7 +30,7 @@ typedef struct {
 static void vte_apply_light_theme(VteTerminal *terminal);
 static void on_child_exited(VteTerminal *terminal, int status, gpointer user_data);
 static gboolean on_idle_grab_focus(gpointer user_data);
-static gboolean on_button_press(GtkWidget *widget, GdkEventButton *event, gpointer user_data);
+static gboolean on_button_press(GtkWidget *widget, GdkEvent *event, gpointer user_data);
 
 /* ─────────────────────── helpers ─────────────────────── */
 
@@ -58,8 +58,9 @@ static VteInstance *vte_instance_new(void) {
     /* Connect child-exited signal so exit closes the SWT window */
     g_signal_connect(inst->terminal, "child-exited",
                      G_CALLBACK(on_child_exited), NULL);
-    /* Connect right-click for context menu */
-    g_signal_connect(inst->terminal, "button-press-event",
+    /* Connect right-click on scrolled window using 'event' signal
+     * which captures events from child widgets in GTK3. */
+    g_signal_connect(inst->scroll, "event",
                      G_CALLBACK(on_button_press), inst);
 
     return inst;
@@ -99,9 +100,12 @@ static void on_paste_clicked(GtkMenuItem *item, gpointer user_data) {
     vte_terminal_paste_clipboard(terminal);
 }
 
-static gboolean on_button_press(GtkWidget *widget, GdkEventButton *event,
+static gboolean on_button_press(GtkWidget *widget, GdkEvent *event,
                                 gpointer user_data) {
-    if (event->type != GDK_BUTTON_PRESS || event->button != 3)
+    if (event->type != GDK_BUTTON_PRESS)
+        return GDK_EVENT_PROPAGATE;
+    GdkEventButton *btn = (GdkEventButton *)event;
+    if (btn->button != 3)
         return GDK_EVENT_PROPAGATE;
 
     VteInstance *inst = (VteInstance *)user_data;
@@ -126,7 +130,7 @@ static gboolean on_button_press(GtkWidget *widget, GdkEventButton *event,
     gtk_widget_show(paste_item);
     gtk_container_add(GTK_CONTAINER(menu), paste_item);
 
-    gtk_menu_popup_at_pointer(GTK_MENU(menu), (GdkEvent *)event);
+    gtk_menu_popup_at_pointer(GTK_MENU(menu), event);
     return GDK_EVENT_STOP;
 }
 
